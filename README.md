@@ -60,6 +60,7 @@ To test whether zero-shot power prediction on ICSI relies on pretraining exposur
 - [docs/DATA.md](docs/DATA.md): the ICSI dataset, its sources, how it is built, and its schema.
 - [docs/SCOTUS_DATA.md](docs/SCOTUS_DATA.md): the post-cutoff SCOTUS OT2026 dataset, role/identity masking rules, leak verification, perturbations, and two-class precision/recall/MCC evaluator.
 - [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md): every run, method and script, with caveats.
+- [docs/PRESENTATION.md](docs/PRESENTATION.md): timed 5-minute slide-by-slide presentation guide for all three authors.
 
 ## Environment Setup & Quick Start (`uv` / `setup.sh`)
 
@@ -104,7 +105,7 @@ python3 scripts/make_figures.py
 tectonic report/report.tex
 ```
 
-To package a clean submission zip (~26 MB, excluding `.git/`, `.venv/`, `sources/`, and `work/`):
+To package a clean submission zip (~3.3 MB compressed, ~26 MB uncompressed; excluding `.git/`, `.venv/`, `sources/`, and `work/`):
 
 ```bash
 git archive --format=zip --prefix=cs577-project/ -o cs577-project.zip HEAD
