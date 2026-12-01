@@ -63,30 +63,51 @@ To test whether zero-shot power prediction on ICSI relies on pretraining exposur
 
 ## Environment Setup & Quick Start (`uv` / `setup.sh`)
 
-For the grading container (`nvidia/13.1.2-cudnn-devel-ubuntu24.04` with `uv` installed) or local macOS/Linux:
+Tested for `nvidia/13.1.2-cudnn-devel-ubuntu24.04` (with `uv` installed) and macOS/Linux:
 
 ```bash
 # 1. Create and populate the virtual environment (.venv) using uv
 bash setup.sh
 source .venv/bin/activate
 
-# 2. Reproduce the ICSI dataset and all 60 core report values from committed outputs (no API key needed)
+# 2. Run the full 15-step end-to-end verification (ICSI rebuild + 60 report checks, SCOTUS OT2026
+#    PDF download/leak check, 30-arm Nous rescoring, Table 4/5 verification, and unit tests; no API key needed)
 python3 scripts/reproduce.py
+```
 
-# 3. Rebuild/verify the post-cutoff SCOTUS OT2026 dataset and check byte-for-byte identity + zero identity leaks
-python3 scripts/build_scotus_dataset.py --check
+Or run the SCOTUS & Nous steps individually:
 
-# 4. Recompute all 30-arm Nous evaluation, perturbation, and two-class Precision/Recall/F1/MCC tables from cached predictions
+```bash
+# Fetch the 13 official SCOTUS OT2026 PDFs (if not cached in sources/) and verify byte-for-byte + 0 leaks
+python3 scripts/build_scotus_dataset.py --download --check
+
+# Recompute all 30-arm Nous evaluation, perturbation, and two-class Precision/Recall/F1/MCC tables
 python3 scripts/run_scotus_and_perturbations.py --score-only
 
-# 5. Run the unit test suite
+# Verify two-class P/R/MCC for any prediction JSONL
+python3 scripts/perturb_and_metrics.py --metrics results/glm_run/zero_shot.jsonl --data data/icsi_rebuilt_snippets.jsonl
+
+# Run the full unit test suite (dataset checks, Table 4 P/R/MCC, Table 5 30-arm results)
 python3 -m unittest discover -s tests -v
 ```
 
 To re-query the Nous API live across all 30 arms ($6{,}993$ snippet evaluations, $\sim\$0.88$ total API cost):
 
 ```bash
-NOUS_API_KEY="sk-..." python3 scripts/run_scotus_and_perturbations.py
+LLM_API_KEY="sk-..." python3 scripts/run_scotus_and_perturbations.py   # NOUS_API_KEY also accepted
+```
+
+To regenerate the vector figure `report/fig_scotus_transfer.pdf` (requires `matplotlib`) and recompile `report/report.pdf`:
+
+```bash
+python3 scripts/make_figures.py
+tectonic report/report.tex
+```
+
+To package a clean submission zip (~26 MB, excluding `.git/`, `.venv/`, `sources/`, and `work/`):
+
+```bash
+git archive --format=zip --prefix=cs577-project/ -o cs577-project.zip HEAD
 ```
 
 ## Repository layout
@@ -94,11 +115,11 @@ NOUS_API_KEY="sk-..." python3 scripts/run_scotus_and_perturbations.py
 | Path | Contents |
 | --- | --- |
 | `setup.sh` | One-command `uv` virtual environment setup script |
-| `report/` | ACL `[preprint]` LaTeX source (`report.tex`) and compiled PDF (`report.pdf`) |
+| `report/` | ACL `[preprint]` LaTeX source (`report.tex`), vector figure (`fig_scotus_transfer.pdf`), and compiled PDF (`report.pdf`) |
 | `data/` | `icsi_rebuilt_snippets.jsonl`, `released_vs_rebuilt.csv`, and `scotus_ot2026/` (`snippets_masked.jsonl`, `snippets_raw.jsonl`, `manifest.json`) |
 | `results/` | Every model answer (`results/*.jsonl`, `results/nous_eval/predictions/`) and computed summaries (`report_numbers.json`, `results/nous_eval/summary.json`) |
-| `scripts/` | Dataset builders (`build_icsi_dataset.py`, `build_scotus_dataset.py`), perturbation/metrics utility (`perturb_and_metrics.py`), evaluation runners, and `reproduce.py` |
-| `tests/` | Unit tests for dataset integrity, leak verification, perturbations, and metric reproduction |
+| `scripts/` | Dataset builders (`build_dataset.py`, `build_scotus_dataset.py`), perturbation/metrics utility (`perturb_and_metrics.py`), figure generator (`make_figures.py`), evaluation runners, and `reproduce.py` |
+| `tests/` | Unit tests for SCOTUS dataset integrity, leak verification, perturbations, and full Table 4 & Table 5 reproduction |
 | `docs/` | Data and experiment documentation |
 
 ## Licences

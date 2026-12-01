@@ -257,8 +257,17 @@ Dataset / Condition & Gemma-4 & Llama-3.3 & 4o-mini \\
 \label{tab:scotus}
 \end{table}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_scotus_transfer.pdf}
+\vspace{-4pt}
+\caption{Post-cutoff domain transfer (a) and perturbation sensitivity (b) across 30 Nous API arms. Because SCOTUS advocates speak more words than Justices (`More words' 48.3\%), Gemma-4-26B transfers (66.7\%) while Llama-3.3-70B and GPT-4o-mini drop to chance and flip 21\%--36\% of decisions under comma edits alone.}
+\label{fig:scotus}
+\vspace{-6pt}
+\end{figure*}
+
 \paragraph{Perturbation sensitivity and post-cutoff SCOTUS generalization.}
-Table~\ref{tab:scotus} summarizes our 30-arm evaluation ($6{,}993$ snippet judgments across Gemma-4-26B, Llama-3.3-70B, and GPT-4o-mini).
+Table~\ref{tab:scotus} and Figure~\ref{fig:scotus} summarize our 30-arm evaluation ($6{,}993$ snippet judgments across Gemma-4-26B, Llama-3.3-70B, and GPT-4o-mini).
 Three findings stand out:
 \begin{enumerate}
 \setlength\itemsep{1pt}
@@ -299,7 +308,8 @@ On rebuilt transcripts, conversational power prediction is highly feasible from 
 
 With additional time, we would extend this work along three concrete horizons:
 \begin{itemize}
-\setlength\itemsep{1pt}
+\setlength\itemsep{0pt}
+\setlength\topsep{2pt}
 \item \textbf{1 Month (Calibrated Quote Verification on Human Grounding Labels).} Before rerunning strict quote filtering on clean ICSI and SCOTUS argument banks, we would calibrate the evidence-attribution checker on the human-labeled Google BEGIN benchmark (1,229 development and 11,059 test grounding annotations) so that valid paraphrased reasons are not falsely rejected.
 \item \textbf{3 Months (Perceived Behavioral Dominance vs.\ Institutional Role).} To separate institutional rank from behavioral dominance, we would evaluate direct and graph methods on the DOME annotations of the AMI Meeting Corpus, where human annotators rank four participants' perceived dominance across 5-minute windows, using participant-disjoint splits mapped through AMI's camera-to-speaker metadata.
 \item \textbf{6 Months (Post-Cutoff Academic Meeting Corpus).} Because SCOTUS oral arguments invert the verbosity--power correlation of research meetings, a definitive domain-matched contamination test requires recording and transcribing fresh, IRB-consented university research group meetings with verified speaker diarization and balanced professor/student roles.

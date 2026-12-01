@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use this code or the rebuilt snippets, please cite it as below."
-title: "Who Said What? Speaker Attribution in a Conversational Power Benchmark"
-abstract: "Code, rebuilt ICSI snippets and model outputs for a re-examination of the released test set of Wu et al. (NAACL 2025), with experiments on factor graphs, Dung's grounded extension, gradual argumentation and direct questions."
+message: "If you use this code, the rebuilt ICSI snippets, or the SCOTUS OT2026 dataset, please cite it as below."
+title: "Who Said What? Speaker Attribution, Argumentation, and Post-Cutoff Generalization in Conversational Power Prediction"
+abstract: "Code, rebuilt ICSI snippets, post-training-cutoff SCOTUS OT2026 dataset, perturbation suite, and model outputs for a re-examination of Wu et al. (NAACL 2025) across factor graphs, Dung's grounded extension, gradual argumentation, and direct zero-shot models."
 type: software
 authors:
   - given-names: Muttaqi Ahmad

@@ -236,9 +236,9 @@ def main():
     arms = build_arms()
     a.out_dir.mkdir(parents=True, exist_ok=True)
     if not a.score_only:
-        api_key = os.environ.get("LLM_API_KEY", "")
+        api_key = os.environ.get("LLM_API_KEY") or os.environ.get("NOUS_API_KEY") or ""
         if not api_key:
-            sys.exit("Missing LLM_API_KEY in environment or .env")
+            sys.exit("Missing LLM_API_KEY (or NOUS_API_KEY) in environment or .env")
         a.cache_dir.mkdir(parents=True, exist_ok=True)
 
     summary = {"provider": "nous", "base_url": a.base_url, "batch_size": a.batch_size, "models": {}, "total_cost_usd": 0.0}

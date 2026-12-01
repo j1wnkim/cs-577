@@ -16,18 +16,22 @@ pip install -r requirements.txt
 python3 scripts/reproduce.py
 ```
 
-It runs the eight steps below in order and stops at the first failure. On a laptop it takes a few minutes, most of it in the integer programs of step 5.
+It runs all 15 steps below in order and stops at the first failure. On a laptop it takes a few minutes, most of it in the integer programs of step 5.
 
 | Step | Command | What it proves | Expected last line |
 | --- | --- | --- | --- |
-| 1 | `get_sources.py` | The five external inputs are the same bytes we used | five lines starting with `ok` |
-| 2 | `build_dataset.py --check` | The committed dataset is regenerated exactly from the sources | `committed dataset reproduced exactly` |
+| 1 | `get_sources.py` | The five external ICSI inputs are the same bytes we used | five lines starting with `ok` |
+| 2 | `build_dataset.py --check` | The committed ICSI dataset is regenerated exactly from sources | `committed dataset reproduced exactly` |
 | 3 | `build_dataset.py` | Writes `work/rows.json`, `work/fixed_index.json`, `work/contexts.jsonl` | `wrote ... icsi_rebuilt_snippets.jsonl and work files ...` |
 | 4 | `convert_released_cache.py` | Converts the released argument cache to `work/snippets.jsonl` | `wrote ... snippets.jsonl and ... rules.txt` |
-| 5 | `analyze.py --check` | Every table entry and paired test in the report is recomputed from `results/` | `check: 60 of 60 report values reproduced` |
+| 5 | `analyze.py --check` | Every ICSI table entry and paired test is recomputed from `results/` | `check: 60 of 60 report values reproduced` |
 | 6 | `grounded_extension.py` | The grounded extension results | four result lines |
 | 7 | `grounded_policy_search.py` | The 288-policy search with held-out selection | `chosen in ... splits` lines |
-| 8 | `data_differences.py` | The per-snippet differences in `data/released_vs_rebuilt.csv` and the report's appendix table | `151 released snippets; 150 in the rebuilt set; ...` |
+| 8 | `data_differences.py` | The per-snippet differences in `data/released_vs_rebuilt.csv` | `151 released snippets; 150 in the rebuilt set; ...` |
+| 9–12 | `score_run.py`, policy search, `qbaf.py`, `judge_run.py` | GLM-5.3 rescoring, QBAF gradual semantics, 4-model vote, debate judge | `mean order-flip rate` |
+| 13 | `build_scotus_dataset.py --download --check` | Fetches 13 OT2026 PDFs, verifies SHA-256, rebuilds & checks 0 leaks | `check: rebuilt files match the committed files byte for byte` |
+| 14 | `run_scotus_and_perturbations.py --score-only` | Recomputes all 30 Nous arms & perturbation flip rates | `Done. Summary written to results/nous_eval/summary.json` |
+| 15 | `python3 -m unittest discover -s tests -v` | Verifies SCOTUS integrity, all Table 4 P/R/MCC rows, and Table 5 | `OK` |
 
 ## Level 1: the data, from public sources
 

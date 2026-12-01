@@ -108,6 +108,7 @@ def heuristic_baselines(rows, window="turns_same_span"):
 
 def parse_answer(rec):
     if rec.get("prediction") in ("A", "B"): return rec["prediction"]
+    if rec.get("p_A") is not None: return "A" if float(rec["p_A"]) >= 0.5 else "B"
     a = str(rec.get("answer", "")).strip()
     if a in ("A", "B"): return a
     m = re.search(r"\b([AB])\b", a)

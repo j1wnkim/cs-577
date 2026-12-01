@@ -8,3 +8,6 @@ sources/
 work/
 *.zip
 payloads/
+.venv/
+.env
+

@@ -88,7 +88,7 @@ def get_sources(dest, download):
     for docket, (name, _, _, digest) in SOURCES.items():
         path = dest / name
         if not path.exists():
-            if not download: sys.exit(f"missing {path}; run with --download")
+            if not download: sys.exit(f"missing {path}; run with --download (or --download --check)")
             print(f"downloading {name}", flush=True)
             req = urllib.request.Request(BASE + name, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=300) as r: path.write_bytes(r.read())
