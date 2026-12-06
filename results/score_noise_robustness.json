@@ -1,0 +1,227 @@
+{
+ "sigmas": [
+  0.25,
+  0.5,
+  1.0
+ ],
+ "draws": 8,
+ "seed": 2026,
+ "methods": {
+  "direct (Jev)": {
+   "clean_accuracy": 71.3,
+   "independent s=0.25": {
+    "flip": 4.2,
+    "acc": 71.8
+   },
+   "independent s=0.5": {
+    "flip": 9.8,
+    "acc": 69.9
+   },
+   "independent s=1.0": {
+    "flip": 20.0,
+    "acc": 66.0
+   },
+   "correlated s=0.25": {
+    "flip": 5.3,
+    "acc": 71.3
+   },
+   "correlated s=0.5": {
+    "flip": 10.5,
+    "acc": 70.8
+   },
+   "correlated s=1.0": {
+    "flip": 18.3,
+    "acc": 66.5
+   }
+  },
+  "typed-statement XOR graph": {
+   "clean_accuracy": 70.0,
+   "independent s=0.25": {
+    "flip": 2.2,
+    "acc": 70.8
+   },
+   "independent s=0.5": {
+    "flip": 4.5,
+    "acc": 70.8
+   },
+   "independent s=1.0": {
+    "flip": 8.5,
+    "acc": 70.2
+   },
+   "correlated s=0.25": {
+    "flip": 6.1,
+    "acc": 70.2
+   },
+   "correlated s=0.5": {
+    "flip": 12.6,
+    "acc": 69.2
+   },
+   "correlated s=1.0": {
+    "flip": 21.3,
+    "acc": 65.7
+   }
+  },
+  "Wu XOR graph (Terra args)": {
+   "clean_accuracy": 72.0,
+   "independent s=0.25": {
+    "flip": 1.2,
+    "acc": 71.6
+   },
+   "independent s=0.5": {
+    "flip": 3.8,
+    "acc": 71.3
+   },
+   "independent s=1.0": {
+    "flip": 8.2,
+    "acc": 69.8
+   },
+   "correlated s=0.25": {
+    "flip": 1.5,
+    "acc": 71.5
+   },
+   "correlated s=0.5": {
+    "flip": 3.4,
+    "acc": 71.6
+   },
+   "correlated s=1.0": {
+    "flip": 9.0,
+    "acc": 70.5
+   }
+  },
+  "grounded, preference (Terra args)": {
+   "clean_accuracy": 70.0,
+   "independent s=0.25": {
+    "flip": 4.8,
+    "acc": 70.0
+   },
+   "independent s=0.5": {
+    "flip": 8.9,
+    "acc": 69.8
+   },
+   "independent s=1.0": {
+    "flip": 16.2,
+    "acc": 66.5
+   },
+   "correlated s=0.25": {
+    "flip": 9.9,
+    "acc": 68.2
+   },
+   "correlated s=0.5": {
+    "flip": 19.3,
+    "acc": 65.2
+   },
+   "correlated s=1.0": {
+    "flip": 31.4,
+    "acc": 60.2
+   }
+  },
+  "QBAF DF-QuAD flat (Terra args)": {
+   "clean_accuracy": 72.0,
+   "independent s=0.25": {
+    "flip": 1.9,
+    "acc": 71.2
+   },
+   "independent s=0.5": {
+    "flip": 4.0,
+    "acc": 70.8
+   },
+   "independent s=1.0": {
+    "flip": 8.2,
+    "acc": 69.5
+   },
+   "correlated s=0.25": {
+    "flip": 2.0,
+    "acc": 70.8
+   },
+   "correlated s=0.5": {
+    "flip": 5.2,
+    "acc": 70.5
+   },
+   "correlated s=1.0": {
+    "flip": 14.7,
+    "acc": 68.8
+   }
+  },
+  "Wu XOR graph (Haiku args)": {
+   "clean_accuracy": 70.0,
+   "independent s=0.25": {
+    "flip": 3.2,
+    "acc": 70.9
+   },
+   "independent s=0.5": {
+    "flip": 5.8,
+    "acc": 71.1
+   },
+   "independent s=1.0": {
+    "flip": 10.3,
+    "acc": 69.8
+   },
+   "correlated s=0.25": {
+    "flip": 2.7,
+    "acc": 70.8
+   },
+   "correlated s=0.5": {
+    "flip": 6.8,
+    "acc": 70.4
+   },
+   "correlated s=1.0": {
+    "flip": 14.2,
+    "acc": 68.8
+   }
+  },
+  "grounded, preference (Haiku args)": {
+   "clean_accuracy": 73.3,
+   "independent s=0.25": {
+    "flip": 6.7,
+    "acc": 70.3
+   },
+   "independent s=0.5": {
+    "flip": 10.9,
+    "acc": 68.9
+   },
+   "independent s=1.0": {
+    "flip": 18.0,
+    "acc": 67.7
+   },
+   "correlated s=0.25": {
+    "flip": 10.8,
+    "acc": 70.7
+   },
+   "correlated s=0.5": {
+    "flip": 20.2,
+    "acc": 66.8
+   },
+   "correlated s=1.0": {
+    "flip": 32.0,
+    "acc": 61.5
+   }
+  },
+  "QBAF DF-QuAD flat (Haiku args)": {
+   "clean_accuracy": 72.7,
+   "independent s=0.25": {
+    "flip": 2.7,
+    "acc": 72.3
+   },
+   "independent s=0.5": {
+    "flip": 6.3,
+    "acc": 71.5
+   },
+   "independent s=1.0": {
+    "flip": 10.3,
+    "acc": 70.5
+   },
+   "correlated s=0.25": {
+    "flip": 6.8,
+    "acc": 72.2
+   },
+   "correlated s=0.5": {
+    "flip": 13.2,
+    "acc": 70.1
+   },
+   "correlated s=1.0": {
+    "flip": 21.5,
+    "acc": 65.8
+   }
+  }
+ }
+}
