@@ -9,6 +9,8 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{longtable}
+\usepackage{amsmath}
+
 
 \title{Who Said What? Speaker Attribution, Argumentation, and Post-Cutoff Generalization in Conversational Power Prediction}
 
@@ -30,7 +32,6 @@ We rebuild the 150 valid snippets with speakers taken from the corpus.
 On the corrected speech, a decision model (Jev) identifies the professor in 71.3\% of snippets against a 56.7\% majority baseline (up from 48.0\% on the released text), and reaches 89.3\% with 60 segments of surrounding meeting context.
 With the data rebuilt we revisit the argumentation pipeline: across three LLM argument writers, the factor graph (68.0\%--72.0\%), Dung's grounded extension, 24 gradual argumentation variants, and a debate judge do not improve on asking the models directly (68.0\%--76.0\%; four-model vote 77.3\%), while per-class precision and recall expose a strong position bias toward Speaker~A in Jev ($R(A)=85.9\%, R(B)=52.3\%$).
 Finally, to test pretraining contamination and surface brittleness, we evaluate three open/API models under grammar and label-swap perturbations and construct a fresh, post-training-cutoff dataset of 333 role-masked excerpts from October--November 2026 U.S.\ Supreme Court oral arguments.
-Averaging a model's answers over 8--32 comma variants of each excerpt cuts comma-induced answer changes from 7.5\% to 0.7\%--1.7\% without changing accuracy, and of the aggregators the factor graph damps score noise best while the grounded extension amplifies it.
 Code, datasets, and all model outputs are released, and one command reproduces every number.
 \end{abstract}
 
@@ -97,9 +98,8 @@ B & professor & Yeah. \\
 \end{table}
 
 \paragraph{The turn-boundary mismatch.}
-In the released text, every displayed turn ends with the first segment of the \emph{next} corpus speaker (Table~\ref{tab:example}).
-If each letter is read as the speaker of the last line of its turns, the letters map one-to-one onto two corpus participants in 128 snippets with a single professor, and the released label names the professor in all 128; however, 7,596 of the 13,185 words (57.6\%) are displayed under the other participant's letter (more than half of the words in 73 of 128 snippets).
-If instead each letter is read by word majority, both A and B map to the same participant in 86 of 128 snippets, and the released gold letter carries more of the professor's words in only 69 of 128.
+In the released text from Wu's repository, we noticed that every displayed turn of one speaker (turn is denoted as a dialogue under \textbf{A:} or \textbf{B:}) ends with the first segment of the \emph{next} corpus speaker (Table~\ref{tab:example}).
+We corresponded each turn's letter from Wu's processed transcript to whoever spoke its last line from the original ICSI snippets. In 128 snippets that has 2 people in a conversation consisting of exactly one professor in power, this gave a consistent match between the two letters and the two speakers in each snippet. As a result of this mislabeling the speakers, 7,596 of the 13,185 words (57.6\%) are displayed incorrectly under the other participant's letter (more than half of the words in 73 of 128 snippets).
 In the remaining 23 rows, a letter merges three participants (22) or only one person speaks (1).
 Furthermore, the conversation strings inside the released GPT-3.5 cache (\texttt{all\_obj.pkl}) match \texttt{meeting.csv} byte for byte across all 151 rows, and our exact integer-program solver on those cached scores reproduces the published 54.3\% (82/151) exactly.
 
@@ -112,45 +112,46 @@ Each snippet is rendered at three context windows: its own segments (\texttt{sam
 \label{sec:method-models}
 
 \paragraph{Direct baselines and heuristics.}
-We evaluate two zero-parameter rules (\emph{More words} and \emph{Longer turns}), a calibrated System One decision model (\textbf{Jev}, \texttt{jev-1.14.0}, queried with ``Is speaker X the professor?'' and ``Does speaker X hold more power?''), four frontier LLMs (\textbf{GPT-6.1 Terra}, \textbf{GLM-5.3}, \textbf{Claude Haiku}, \textbf{Claude Sonnet}), and three open/API models via the Nous inference API (\textbf{Gemma-4-26B} \texttt{gemma-4-26b-a4b-it}, \textbf{Llama-3.3-70B} \texttt{llama-3.3-70b-instruct}, and \textbf{GPT-4o-mini}).
+We evaluate two parameter-free rules (\emph{More words} and \emph{Longer turns}), a calibrated System One decision model (\textbf{Jev}, \texttt{jev-1.14.0}, queried with ``Is speaker X the professor?'' and ``Does speaker X hold more power?''. We also deployed four frontier LLMs (\textbf{GPT-6.1 Terra}, \textbf{GLM-5.3}, \textbf{Claude Haiku}, \textbf{Claude Sonnet}), and three open/API models via the Nous inference API (\textbf{Gemma-4-26B} \texttt{gemma-4-26b-a4b-it}, \textbf{Llama-3.3-70B} \texttt{llama-3.3-70b-instruct}, and \textbf{GPT-4o-mini}) and asked a direct zero-shot question as to which speaker has more power over the other.
 
 \paragraph{Wu factor graph and typed-statement graph.}
-We run the \citet{wu2025power} pipeline on the 150 rebuilt snippets using three argument generators: GPT-6.1 Terra (36 calls/snippet), GLM-5.3 (36 calls/snippet), and Claude Haiku (one pass/snippet), scored by Jev and by Haiku.
+We run the \citet{wu2025power} pipeline on the 150 rebuilt snippets using three argument generators individually: GPT-6.1 Terra (36 calls/snippet), GLM-5.3 (36 calls/snippet), and Claude Haiku (one pass/snippet). The arguments are scored by Jev and by Haiku respectively as well.
 We solve the 98-variable binary factor graph (reason weight 20, rebuttal weight 18, relation weight 1) exactly via PuLP/CBC integer linear programming across three ablations: \emph{Reasons only}, \emph{+Rebuttals}, and \emph{All relations}.
 We also test a \emph{Typed-statement factor graph} that replaces open-ended generation with 24 fixed behavioral yes/no questions per snippet scored by Jev.
 
 \paragraph{Dung grounded extension, QBAF, and debate judge.}
-Over the same 48 generated arguments per snippet (reason strength $P(\textrm{valid})\cdot P(\textrm{grounded})$, rebuttal strength $P(\textrm{counters})\cdot P(\textrm{grounded})$), we evaluate:
-(1) Dung's grounded labeling \citep{dung1995acceptability} under our originally proposed unweighed attack graph and under a \emph{preference-based} attack relation where an attacker succeeds only if its score is at least as large as its target's, plus a cross-validated search over 288 score-threshold policies (Appendix~\ref{sec:grounded});
-(2) 24 gradual QBAF variants \citep{freedman2025argllm} combining DF-QuAD and Quadratic Energy semantics, flat vs.\ aspect-grouped graphs, and uniform vs.\ Jev priors; and
-(3) a self-debate judge \citep{khan2024debating} where GLM-5.3 reads the transcript plus all 24 reasons and 24 rebuttals in both presentation orders (A-first and B-first).
+Over the same 48 generated arguments for each dialogue between the two speakers we generated scores for strengths and rebuttal respectively. Reason strength is defined as  $P(\textrm{valid})\cdot P(\textrm{grounded})$ and the rebuttal strength is computed as $P(\textrm{counters})\cdot P(\textrm{grounded})$). With these weighted scores, we incorporated them in the following two main variations:
+\newline 
+\textbf{(1)} \textbf{Dung's grounded labeling graph variant} \citep{dung1995acceptability} In the original grounded labeling we utilized the unweighed attack graph where the speaker has more power when it has more \textbf{in} labels than \textbf{out} labels based on the reasons and rebuttals. Each speaker has 12 reasons and 12 rebuttals, totaling up to 48 generated statements. However, because of how all the rebuttal nodes are attacking all the reason nodes, there's no \textbf{IN} reason nodes. Thus, We incorporated a \emph{preference-based} attack relation system. This is a framework incorporating score weighting on the reasons and rebuttals, where an attacking node succeeds only if its reasoning strength is at least as large as its target's reasoning strength. Determining the speaker that has more power with preference-based attack follows the remaining steps under Dung's grounded labeling. Lastly, we evaluated with a cross-validated search over 288 score-threshold policies (Appendix~\ref{sec:grounded}); \newline 
+\textbf{(2)} We evaluated using a Quantitative Bipolar Augmentation Framework (QBAF). [Explanation]. With this framework, we have 3 different settings which includes: DF-QuAD or Quadratic Energy, Flat or aspect-grounded, Uniform or Jev prior. Each setting has 2 formulas, 2 structures, 2 starting scores, and 3 argument generators. The argument generators are frontier models: GPT-6.1 Terra, GLM-5.3, and Claude Haiku. This results in 24 gradual quantitative bipolar augmentation framework (QBAF) variants 
+
+\citep{freedman2025argllm} 
+
+
+
+\newline 
+\textbf{(3)} \textbf{Utilizing a self-debate judge} \citep{khan2024debating} This is when we let GLM-5.3 generate the 24 reasons and 24 rebuttals alone. We let it read transcript plus all 24 reasons and 24 rebuttals in both presentation orders (A-first and B-first) and prompt the model to judge between which speaker A or B is the one that has more power. 
 
 \subsection{Perturbation Suite and Post-Cutoff SCOTUS OT2026 Dataset}
 \label{sec:method-scotus}
 
-\paragraph{Grammar and label-swap perturbations.}
-To test whether predictions depend on fragile punctuation cues or speaker-letter position, we apply deterministic, label-preserving transforms (\texttt{scripts/perturb\_and\_metrics.py}): \texttt{no\_commas} (strip all commas), \texttt{extra\_commas} (insert random commas after 15\% of $>3$-letter words), \texttt{no\_disfluencies} (strip \emph{uh/um}, dashes, and immediate word repetitions), and \texttt{letter\_swap} (swap $A \leftrightarrow B$ throughout and map predictions back).
-
-\paragraph{Comma-variant ensembles.}
-To ask whether comma sensitivity can be removed rather than only measured, we give every snippet 64 seeded comma variants of its same-span text (\texttt{comma\_ensemble.py} in \texttt{scripts/\allowbreak exploratory/}): each existing comma is dropped with probability 0.5 and a comma is added after each word of four or more letters with probability 0.1, so the words never change.
-Jev answers the direct question (``Is speaker X the professor?'' on ICSI; ``Does speaker X hold the more powerful institutional role?'' on SCOTUS) for every variant separately, with score $s = P(A) - P(B)$.
-An ensemble of $K$ variants predicts A when the mean score is non-negative.
-For $K \in \{1, 2, 4, \dots, 64\}$ we report accuracy (mean over 300 random $K$-subsets) and \emph{instability}: how often two ensembles built from disjoint sets of $K$ variants disagree, i.e.\ the chance that a different, equally harmless set of commas changes the answer ($K = 1$ is the single-call flip rate).
-We run all 150 ICSI snippets and 150 SCOTUS-masked snippets drawn with a fixed seed ($19{,}500$ Jev calls).
-
-\paragraph{Score-noise sensitivity of the aggregators.}
-A text edit acts on the aggregators only through the scores it changes.
-To compare how much each aggregator amplifies or damps such changes without new model calls, we add logit-space noise to the stored Jev scores of the ICSI same-span runs and count decision flips (\texttt{score\_noise\_\allowbreak robustness.py}; 8 draws per setting).
-\emph{Independent} noise adds $\mathcal{N}(0,\sigma)$ to every score; \emph{correlated} noise also adds one shared shift $\mathcal{N}(0,\sigma)$ to every score about the same speaker (with $\mathcal{N}(0,\sigma/2)$ of its own), imitating an edit that changes how one speaker reads overall.
 
 \paragraph{SCOTUS OT2026 construction and masking.}
 Because the ICSI corpus has been public since 2003, older LLMs cannot guarantee zero exposure.
-We therefore harvest all 13 official same-day oral argument transcripts posted on \texttt{supremecourt.gov} for the October and November 2026 sittings (argued 2026-10-05 through 2026-11-10; pinned by SHA-256).
+We therefore collected all 13 official same-day oral argument transcripts posted on \texttt{supremecourt.gov} for the October and November 2026 sittings (argued 2026-10-05 through 2026-11-10; pinned by SHA-256).
 Every turn carries an official court-reporter speaker header (\texttt{CHIEF JUSTICE ROBERTS:}, \texttt{JUSTICE KAGAN:}, \texttt{MR.\ WESSLER:}), making institutional role an objective fact: a Justice holds higher institutional power than an advocate at the lectern \citep{danescu2012echoes}.
-We filter out procedural openings (``may it please the Court'') and short Chief Justice transitions, then extract maximal non-overlapping dyadic runs ($\ge 4$ turns, $\ge 2$ turns per speaker, $\ge 40$ words, capped at 6 turns to match the ICSI median).
-This yields \textbf{333 non-overlapping snippets} across 13 cases (split by case into 70 \texttt{dev} across 3 cases and 263 \texttt{test} across 10 cases, with zero shared advocates and a seeded 50/50 assignment of the Justice to A in 166 and B in 167).
-In \texttt{snippets\_masked.jsonl}, headers become \texttt{A:}/\texttt{B:}, in-text references to the focal speakers become \texttt{Speaker A}/\texttt{Speaker B}, any other Justice or advocate name becomes \texttt{[PERSON]}, and honorifics (\texttt{Your Honor}, \texttt{Mr.\ Chief Justice}, vocative \texttt{Counsel,}) become \texttt{[ADDRESS]}.
+We filter out procedural openings (``may it please the Court'') and short Chief Justice transitions, then extract maximal non-overlapping dialogues between two speakers. This resulted in each interaction having $\geq 4$ turns, $\geq 2$ turns per speaker, and $\geq 40$ words. For consistency, we decided to limit each dialogue 6 turns to match the ICSI median).
+This yields \textbf{333 non-overlapping snippets} across 13 cases (We split the dataset by court case. The development set contains 70 snippets from 3 cases, and the test set contains 263 snippets from the remaining 10 cases).
+In \texttt{snippets\_masked.jsonl}, headers become \texttt{A:}/\texttt{B:}, in-text references to the focal speakers become \texttt{Speaker A}/\texttt{Speaker B}, any other Justice or advocate name becomes \texttt{[PERSON]}, and honorifics (\texttt{Your Honor}, \texttt{Mr.\ Chief Justice}, vocative \texttt{Counsel,}) become \texttt{[ADDRESS]} to mask power.
 An automated regex leak verifier confirms \textbf{0} remaining current-Justice titles, honorifics, or non-citation participant surnames across all 333 snippets.
+
+
+\paragraph{Grammar and label-swap perturbations.}
+To test whether predictions depend on fragile punctuation cues or speaker-letter position, we apply deterministic, label-preserving transforms (\texttt{scripts/perturb\_and\_metrics.py}): \texttt{no\_commas} (strip all commas), \texttt{extra\_commas} (insert random commas after 15\% of $>3$-letter words), \texttt{no\_disfluencies} (strip \emph{uh/um}, dashes, and immediate word repetitions), and \texttt{letter\_swap} (swap $A \leftrightarrow B$ throughout and map predictions back).
+
+
+
+
 
 \section{Results}
 \label{sec:results}
@@ -186,7 +187,7 @@ Adding surrounding transcript segments raises Jev to 84.7\% at $\pm 15$ ($p=0.00
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{llrrrrr}
 \toprule
-Args. & Scores & Dir. & Reas. & +Reb. & All & Gr. \\
+Arg gen. & Scorer & Dir. & Reas. & +Reb. & All & Gr. \\
 \midrule
 Terra & Jev & 72.7 & 66.7 & 72.0 & 72.0 & 70.0 \\
 GLM-5.3 & Jev & 73.3 & 71.3 & 70.7 & 69.3 & 67.3 \\
@@ -289,70 +290,6 @@ Three findings stand out:
 \item \textbf{Label-order flips remain substantial.} Swapping $A \leftrightarrow B$ flips 9.3\%--14.7\% of decisions on ICSI and 24.9\%--41.4\% on SCOTUS, echoing the 22.0\% (33/150) order-flip rate of the GLM-5.3 debate judge.
 \end{enumerate}
 
-\subsection{Removing Comma Sensitivity: Variant Ensembles and Aggregator Stability}
-\label{sec:results-ensemble}
-
-\begin{table}[t]
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{rrrrrr}
-\toprule
-& \multicolumn{2}{c}{ICSI-150} & & \multicolumn{2}{c}{SCOTUS-150} \\
-\cmidrule{2-3}\cmidrule{5-6}
-$K$ & Acc. & Instab. & & Acc. & Instab. \\
-\midrule
-1  & 68.8 & 7.5 & & 59.0 & 6.7 \\
-2  & 69.0 & 5.5 & & 58.8 & 5.3 \\
-4  & 69.2 & 3.2 & & 59.1 & 4.1 \\
-8  & 69.1 & 1.7 & & 59.1 & 3.0 \\
-16 & 69.0 & 1.0 & & 59.2 & 2.2 \\
-32 & 69.0 & 0.7 & & 59.1 & 1.7 \\
-64 & 69.3 & --  & & 58.7 & --  \\
-\midrule
-Original text & 70.0 & & & 60.0 & \\
-\bottomrule
-\end{tabular}
-\caption{Jev direct question averaged over $K$ comma variants (\%). Instability: two ensembles from disjoint sets of $K$ variants disagree. The professor/Justice is A in 85/150 ICSI and 61/150 SCOTUS snippets (majority baselines 56.7\% and 59.3\%). The original-text ICSI score (70.0\%) differs from Table~\ref{tab:rebuilt} (71.3\%) because here the request carries only the direct question.}
-\label{tab:ensemble}
-\end{table}
-
-\begin{table}[t]
-\centering\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lrrrr}
-\toprule
-& & \multicolumn{3}{c}{Flip rate (\%)} \\
-\cmidrule{3-5}
-Method (arguments) & Acc. & ind.\ 0.5 & cor.\ 0.5 & cor.\ 1.0 \\
-\midrule
-Jev direct & 71.3 & 9.8 & 10.5 & 18.3 \\
-Typed-statement graph & 70.0 & 4.5 & 12.6 & 21.3 \\
-Wu XOR graph (Terra) & 72.0 & \textbf{3.8} & \textbf{3.4} & \textbf{9.0} \\
-Wu XOR graph (Haiku) & 70.0 & 5.8 & 6.8 & 14.2 \\
-QBAF DF-QuAD (Terra) & 72.0 & 4.0 & 5.2 & 14.7 \\
-QBAF DF-QuAD (Haiku) & 72.7 & 6.3 & 13.2 & 21.5 \\
-Grounded, pref.\ (Terra) & 70.0 & 8.9 & 19.3 & 31.4 \\
-Grounded, pref.\ (Haiku) & 73.3 & 10.9 & 20.2 & 32.0 \\
-\bottomrule
-\end{tabular}
-\caption{Decision flips on ICSI-150 when the stored Jev scores receive independent (ind.) or speaker-correlated (cor.) logit noise of scale $\sigma$; all arguments scored by Jev. Acc.: accuracy without noise.}
-\label{tab:noise}
-\end{table}
-
-\paragraph{Averaging over comma variants removes comma sensitivity but does not raise accuracy.}
-Table~\ref{tab:ensemble} shows that a single Jev call changes its answer under a different harmless set of commas on 7.5\% of ICSI and 6.7\% of SCOTUS snippets.
-Averaging eight variants lowers this to 1.7\% and 3.0\%, and 32 variants to 0.7\% and 1.7\%; most of the gain is reached by $K = 8$.
-Accuracy does not move (68.8\%--69.3\% on ICSI, 58.7\%--59.2\% on SCOTUS): commas add variance to Jev's answer, not information, so removing the variance makes the answer consistent without making it more often correct.
-On SCOTUS the ensembles also stay at the 59.3\% majority baseline, so a stable answer there is not a better one.
-About 4\% of SCOTUS answers never return to the original-text answer, even at $K = 64$: for those snippets the commas as transcribed push Jev one way and almost any edit pushes it back.
-
-\paragraph{Aggregators differ in how they pass score changes on.}
-Table~\ref{tab:noise} isolates the second stage of the pipeline.
-Summing many scores damps noise: the Wu XOR graph over Terra's arguments flips 3.4\%--3.8\% of decisions at $\sigma = 0.5$, a third of the direct question's 9.8\%--10.5\%, at the same accuracy, and QBAF behaves similarly under independent noise.
-When the noise is shared across one speaker's scores the advantage shrinks (typed-statement graph 12.6\% vs.\ 10.5\%), because averaging cannot cancel a shift that moves every score in the same direction.
-The preference-based grounded extension amplifies noise under both models: its decision turns on which single argument is strongest (Appendix~\ref{sec:grounded}), so a small change to one score can change the outcome, and its flip rate reaches 31\%--32\% at $\sigma = 1$.
-This test does not regenerate arguments, which a real text edit would also do, so it bounds only the scoring stage.
-
 \section{Analysis / Discussion}
 \label{sec:discussion}
 
@@ -371,19 +308,15 @@ Even on clean data, three structural issues prevent the factor graph and grounde
 \paragraph{Contamination vs.\ domain shift and surface brittleness.}
 The SCOTUS OT2026 experiment rules out the concern that zero-shot models only succeed on ICSI due to pretraining memorization: Gemma-4-26B achieves higher accuracy and MCC on masked dialogues argued in October--November 2026 (66.7\%, $\textrm{MCC}=+0.336$) than on the 2000s ICSI transcripts (64.0\%, $\textrm{MCC}=+0.290$).
 At the same time, the failure of Llama-3.3-70B and GPT-4o-mini on SCOTUS demonstrates that zero-shot power prompts often rely on a brittle surface proxy (who talks more) rather than institutional role reasoning (who questions and evaluates whom), and our comma perturbations confirm that punctuation edits alone can flip 12\%--36\% of zero-shot decisions.
-Averaging a model's answers over comma variants is a cheap remedy for this inconsistency (Section~\ref{sec:results-ensemble}), but it fixes consistency only: it cannot supply the role reasoning a model lacks.
 
 \paragraph{Limitations.}
 Institutional role (professor vs.\ student, Justice vs.\ advocate) is an objective proxy for situational authority, not a direct annotation of perceived interpersonal dominance.
 The ICSI benchmark contains only four unique professors across 150 snippets (one professor accounts for 110 snippets, though accuracy on the remaining 40 snippets is 70.0\%--77.5\%), and the SCOTUS benchmark contains nine Justices across 13 arguments.
-The comma-variant ensembles use Jev only, the least comma-sensitive model we tested; whether they also stabilize Llama-3.3 and GPT-4o-mini, which flip 21\%--36\% of SCOTUS decisions, is untested.
-The aggregator comparison perturbs stored scores rather than text, so it does not capture changes in the arguments an LLM writes for an edited transcript.
 
 \section{Conclusion}
 
 Tracing the conversational power benchmark of \citet{wu2025power} back to the ICSI corpus shows that its near-chance baseline performance was caused by a speaker-attribution mismatch affecting 57.6\% of words.
 On rebuilt transcripts, conversational power prediction is highly feasible from direct prompting (71.3\%--76.0\% at six turns; 89.3\%--90.7\% with context), structured argument graphs add no reliable accuracy gain, two-class precision/recall exposes label-position biases hidden by overall accuracy, and our post-cutoff SCOTUS OT2026 benchmark and perturbation suite separate true zero-shot role generalization from verbosity heuristics and punctuation sensitivity.
-Averaging over 8--32 comma variants removes most of that punctuation sensitivity without changing accuracy, and among the aggregators the Wu XOR graph damps score noise best while the preference-based grounded extension amplifies it.
 
 \section*{Looking Forward}
 
@@ -395,6 +328,9 @@ With additional time, we would extend this work along three concrete horizons:
 \item \textbf{3 Months (Perceived Behavioral Dominance vs.\ Institutional Role).} To separate institutional rank from behavioral dominance, we would evaluate direct and graph methods on the DOME annotations of the AMI Meeting Corpus, where human annotators rank four participants' perceived dominance across 5-minute windows, using participant-disjoint splits mapped through AMI's camera-to-speaker metadata.
 \item \textbf{6 Months (Post-Cutoff Academic Meeting Corpus).} Because SCOTUS oral arguments invert the verbosity--power correlation of research meetings, a definitive domain-matched contamination test requires recording and transcribing fresh, IRB-consented university research group meetings with verified speaker diarization and balanced professor/student roles.
 \end{itemize}
+
+\section*{Disclosure}
+In this project we used Claude Fable for helping us find the off by one data misalignment in the ICSI dialogue dataset. Additionally, we also used it to help us set up the experiments for our proposed methods which includes using Dung's grounded labeling both unweighted and weighted scoring, using System one Jev, gradual augmented reasoning with QBAF variants, and implementing Wu et.al factor graph for the correctly aligned dataset. We reviewed all of the AI-assisted work and we take responsibility for the text, claims, or artifacts that with the aid of generative AI.
 
 \bibliography{references}
 
@@ -446,6 +382,7 @@ ID & Meeting & Start & Seg. & Words & Misplaced & \% & Rel. & Reb. & Letters & N
 \end{longtable}
 }
 
+\section{Gradual QBAF }
 \section{Experiments on the released snippets}
 \label{sec:released}
 
@@ -488,6 +425,8 @@ A reason has strength $P(\textrm{valid})\cdot P(\textrm{grounded})$ and a rebutt
 The grounded labelling is the least fixed point of two rules: an argument is \textsc{in} when every attacker is \textsc{out}, so an unattacked argument is \textsc{in}, and \textsc{out} when at least one attacker is \textsc{in}; any other argument is undecided.
 The speaker with more \textsc{in} reasons is predicted, with ties going to the larger sum of reason strengths and then to A.
 
+
+
 \paragraph{The proposed relation is degenerate.}
 In our proposal every rebuttal attacks its reason, and every reason for A and every reason for B attack each other.
 Nothing attacks a rebuttal, so every rebuttal is \textsc{in} and every reason is \textsc{out}.
@@ -498,6 +437,76 @@ In every run, on released and rebuilt snippets alike, no reason is \textsc{in} a
 Following preference-based argumentation, an attack succeeds only if the attacker is at least as strong as its target: a rebuttal defeats its reason when it is no weaker, and a reason defeats an opposing reason when it is strictly stronger.
 At most one direction of each attack succeeds, which removes both problems.
 Table~\ref{tab:grounded} gives the results on the rebuilt snippets.
+
+
+
+
+\paragraph{DF-QuAD.}
+DF-QuAD pools a list of argument strengths using
+\[
+F(x_1,\ldots,x_n)=1-\prod_{i=1}^{n}(1-x_i).
+\]
+We first apply the rebuttal to its target reason, giving the adjusted
+strength $r^{\mathrm{DF}}_{X,i}=s_{X,i}(1-a_{X,i})$.
+Let $\mathbf{r}^{\mathrm{DF}}_X$ be the list of adjusted strengths
+for speaker $X$. $s_{X,i}$ is the strength of the support for speaker $X$, reason $i$ and $a_{X,i}$ is the strength of the rebuttal for speaker $X$, rebuttal $i$. In the flat graph, we pool the 12 adjusted reasons
+for each speaker separately. The difference between pooled support
+and pooled attack is
+\[
+d=F(\mathbf{r}^{\mathrm{DF}}_A)-F(\mathbf{r}^{\mathrm{DF}}_B).
+\]
+The final strength of the claim is
+\[
+\sigma_{\mathrm{DF}}=
+\left\{
+\begin{array}{ll}
+b+(1-b)d & \mbox{if } d\geq 0,\\
+b+bd     & \mbox{if } d<0.
+\end{array}
+\right.
+\]
+\newline 
+If $\sigma_{\mathrm{DF}} > 0.5$ based on the claim "Is speaker A the one in power", then it chooses speaker A, and vice versa. 
+
+\paragraph{Quadratic Energy.}
+Quadratic Energy uses $h(x)=x^2/(1+x^2)$ for $x\geq 0$.
+Applying a rebuttal to its target reason gives the adjusted strength
+$r^{\mathrm{QE}}_{X,i}=s_{X,i}(1-h(q_{X,i}))$.
+In the flat graph, the energy is the difference between the sums of
+the adjusted strengths for A and B.
+\[
+E=\sum_{i=1}^{12}r^{\mathrm{QE}}_{A,i}
+  -\sum_{i=1}^{12}r^{\mathrm{QE}}_{B,i}.
+\]
+The final strength of the claim is
+\[
+\sigma_{\mathrm{QE}}=
+\left\{
+\begin{array}{ll}
+b+(1-b)h(E) & \mbox{if } E\geq 0,\\
+b-bh(-E)    & \mbox{if } E<0.
+\end{array}
+\right.
+\]
+
+\paragraph{Aspect-grouped graphs.}
+We first apply the chosen formula within each aspect, using a starting
+score of $0.5$ and three adjusted reasons per speaker. An aspect score
+$u>0.5$ supports the main claim with strength $2(u-0.5)$, and an aspect
+score $u<0.5$ attacks it with strength $2(0.5-u)$. An aspect score of
+$0.5$ contributes zero. We then apply the same formula to these
+aspect-level strengths using the claim's starting score $b$.
+
+\paragraph{Priors and prediction.}
+The uniform prior sets $b=0.5$. The Jev prior uses Jev's normalized
+direct score for A being the professor. Each configuration produces
+one final claim score. A is predicted when that score is at least
+$0.5$, and B is predicted otherwise. We evaluate both formulas, both
+graph structures, and both priors for each of the three argument
+generators, giving 24 runs.
+
+
+
 
 \begin{table}[h]
 \centering\small
@@ -518,6 +527,11 @@ Haiku & Haiku & preference & 64.7 & 141 of 150 & 849 of 3,600 \\
 \caption{Grounded extension on the 150 rebuilt snippets at the original span.}
 \label{tab:grounded}
 \end{table}
+
+
+
+
+
 
 \paragraph{Policy search.}
 To ask whether some other score-aware policy does better, we evaluated 288 policies over the Haiku arguments and Jev scores.
